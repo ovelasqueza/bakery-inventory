@@ -5,7 +5,15 @@
 import type { ReactNode } from 'react';
 import { ENCABEZADO, type LayoutCaja } from '@/lib/caja/layout';
 
-export type AccionCaja = 'ventas' | 'gastos' | 'retiro' | 'vales' | 'autoconsumo' | 'calculadora' | 'cerrar';
+export type AccionCaja =
+  | 'ventas'
+  | 'pedidos'
+  | 'gastos'
+  | 'retiro'
+  | 'vales'
+  | 'autoconsumo'
+  | 'calculadora'
+  | 'cerrar';
 
 interface BarraAccionesCajaProps {
   layout: LayoutCaja;
@@ -36,6 +44,14 @@ const ICONO_VENTAS = (
     <path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6" />
     <circle cx="10" cy="20.5" r="1" />
     <circle cx="17" cy="20.5" r="1" />
+  </Icono>
+);
+
+const ICONO_PEDIDOS = (
+  <Icono>
+    <rect x="4" y="4" width="16" height="17" rx="2" />
+    <path d="M8 2v4M16 2v4M4 10h16" />
+    <path d="M9 14l2 2 4-4" />
   </Icono>
 );
 
@@ -102,6 +118,7 @@ const ACCIONES: ReadonlyArray<{ accion: AccionCaja; texto: string; etiqueta: Rea
   { accion: 'vales', texto: 'Vales', etiqueta: 'Vales', icono: ICONO_VALES },
   { accion: 'autoconsumo', texto: 'Autoconsumo', etiqueta: 'Autoconsumo', icono: ICONO_AUTOCONSUMO },
   { accion: 'calculadora', texto: 'Calculadora', etiqueta: 'Calculadora', icono: ICONO_CALCULADORA },
+  { accion: 'pedidos', texto: 'Abono pedidos', etiqueta: 'Abono pedidos', icono: ICONO_PEDIDOS },
   { accion: 'cerrar', texto: 'Cerrar turno', etiqueta: 'Cerrar turno', icono: ICONO_CERRAR },
 ];
 

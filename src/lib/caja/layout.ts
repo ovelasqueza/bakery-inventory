@@ -19,7 +19,7 @@ export const MEDIDAS = {
  * si no hay espacio, primero se quita el logo, luego el reloj y al final se pasan a 2 filas de 3.
  */
 export const ENCABEZADO = {
-  botones: 7,
+  botones: 8,
   /** Alto de cada botón con una sola fila (encabezado de 96 px). */
   altoBoton: 64,
   /** Alto de cada botón con 2 filas. */

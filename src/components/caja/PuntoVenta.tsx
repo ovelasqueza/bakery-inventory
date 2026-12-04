@@ -42,6 +42,7 @@ import { ListaVentasTurno } from '@/components/caja/ListaVentasTurno';
 import { PanelCarrito } from '@/components/caja/PanelCarrito';
 import { PanelCobro, type AccionConfirmarCobro } from '@/components/caja/PanelCobro';
 import { PanelGastos } from '@/components/caja/PanelGastos';
+import { PanelPedidosAbonos } from '@/components/caja/PanelPedidosAbonos';
 import { PanelVales } from '@/components/caja/PanelVales';
 import { ResultadoCierre } from '@/components/caja/ResultadoCierre';
 import { useBusquedaDiferida } from '@/hooks/caja/useBusquedaDiferida';
@@ -80,6 +81,7 @@ type Vista =
   | 'cobrando'
   | 'cerrando'
   | 'ventas'
+  | 'pedidos'
   | 'gastos'
   | 'retiro'
   | 'vales'
@@ -89,6 +91,7 @@ type Vista =
 /** Vista que abre cada Boton_Accion. */
 const VISTA_DE_ACCION: Record<AccionCaja, Vista> = {
   ventas: 'ventas',
+  pedidos: 'pedidos',
   gastos: 'gastos',
   retiro: 'retiro',
   vales: 'vales',
@@ -103,6 +106,7 @@ const VISTA_DE_ACCION: Record<AccionCaja, Vista> = {
 function accionActiva(vista: Vista): AccionCaja | null {
   switch (vista) {
     case 'ventas':
+    case 'pedidos':
     case 'gastos':
     case 'retiro':
     case 'vales':
@@ -832,6 +836,21 @@ export function PuntoVenta() {
           turnoId={turno.id}
           personas={parametros.personas}
           onCambio={sinCambios}
+          onTurnoCerrado={alTurnoCerrado}
+          onCerrar={volverAVender}
+        />
+      )}
+
+      {vista === 'pedidos' && (
+        <PanelPedidosAbonos
+          turnoId={turno.id}
+          productos={catalogo.productos}
+          metodosPago={metodosPago}
+          carritoActual={carrito}
+          onVaciarCarritoSiSeUso={() => despachar({ tipo: 'vaciar' })}
+          onAbrirCajonSiEfectivo={(esEfectivo) => {
+            if (esEfectivo) void abrirSiCorresponde('cobro_efectivo');
+          }}
           onTurnoCerrado={alTurnoCerrado}
           onCerrar={volverAVender}
         />
