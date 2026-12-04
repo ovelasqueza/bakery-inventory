@@ -5,7 +5,7 @@
 // - Cada abono o pago de saldo registra una venta en el turno actual para que cuadre el cajón.
 // - Imprime automáticamente el recibo térmico al crear el pedido y al pagar/entregar, con reimpresión.
 
-import { useCallback, useEffect, useId, useMemo, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useId, useMemo, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { useToast } from '@/components/ui';
 import { AvisoSinConexion } from '@/components/caja/AvisoSinConexion';
 import { useClaveIdempotente } from '@/hooks/caja/useClaveIdempotente';
@@ -19,10 +19,8 @@ import {
   registrarPagoPedido,
   type PedidoAbono,
 } from '@/lib/api/pedidosAbonos';
-import type { ProductoCaja } from '@/lib/caja/busqueda';
 import type { Carrito } from '@/lib/caja/carrito';
 import { metodoPorDefecto } from '@/lib/caja/cobro';
-import { conMiles } from '@/lib/caja/validacion';
 import { diaLocal, fechaHora12, nombreDiaSemana, sumarDias } from '@/lib/fechas/bogota';
 import { imprimirReciboPedidoAbono, mensajeImpresionPedido } from '@/lib/recibo/reciboPedidoAbono';
 import { formatCurrency } from '@/lib/utils';
@@ -38,7 +36,6 @@ interface LineaBorrador {
 
 interface PanelPedidosAbonosProps {
   turnoId: string;
-  productos: ProductoCaja[];
   metodosPago: MetodoPagoParam[];
   carritoActual: Carrito;
   onVaciarCarritoSiSeUso?: () => void;
@@ -69,15 +66,24 @@ function etiquetaEntrega(fechaEntrega: string, hoy: string): { texto: string; to
   return null;
 }
 
+function soloDigitos(texto: string): string {
+  return texto.replace(/[^\d]/g, '');
+}
+
+function bloquearNoNumerico(e: KeyboardEvent<HTMLInputElement>) {
+  if (['e', 'E', '+', '-', '.', ','].includes(e.key)) {
+    e.preventDefault();
+  }
+}
+
 function parsearMonto(texto: string): number {
-  const limpio = texto.replace(/[^\d]/g, '');
+  const limpio = soloDigitos(texto);
   if (!limpio) return 0;
   return Number.parseInt(limpio, 10) || 0;
 }
 
 export function PanelPedidosAbonos({
   turnoId,
-  productos,
   metodosPago,
   carritoActual,
   onVaciarCarritoSiSeUso,
@@ -121,7 +127,6 @@ export function PanelPedidosAbonos({
     }))
   );
   const [usoCarrito, setUsoCarrito] = useState(carritoActual.length > 0);
-  const [busquedaProd, setBusquedaProd] = useState('');
   const [cliente, setCliente] = useState('');
   const [telefono, setTelefono] = useState('');
   const [fechaEntrega, setFechaEntrega] = useState(manana);
@@ -197,12 +202,6 @@ export function PanelPedidosAbonos({
   const abonoNumero = useMemo(() => parsearMonto(abonoTexto), [abonoTexto]);
   const faltaPorPagar = Math.max(0, totalNuevo - abonoNumero);
 
-  const productosFiltrados = useMemo(() => {
-    const q = busquedaProd.trim().toLowerCase();
-    if (!q) return productos.slice(0, 12);
-    return productos.filter((p) => p.nombre.toLowerCase().includes(q)).slice(0, 12);
-  }, [productos, busquedaProd]);
-
   const listaVisible = useMemo(() => {
     const base = pestana === 'pendientes' ? pendientes : historial;
     const q = filtroBusqueda.trim().toLowerCase();
@@ -215,22 +214,6 @@ export function PanelPedidosAbonos({
         p.detalles.some((d) => d.nombreProducto.toLowerCase().includes(q))
     );
   }, [pestana, pendientes, historial, filtroBusqueda]);
-
-  function agregarProducto(p: ProductoCaja) {
-    setLineas((prev) => {
-      const existe = prev.find((l) => l.productoId === p.id);
-      if (existe) {
-        return prev.map((l) =>
-          l.productoId === p.id ? { ...l, cantidad: Math.min(999, l.cantidad + 1) } : l
-        );
-      }
-      return [
-        ...prev,
-        { productoId: p.id, nombreProducto: p.nombre, precioUnitario: p.precio, cantidad: 1 },
-      ];
-    });
-    setErrorForm(null);
-  }
 
   function cambiarCantidad(productoId: string, delta: number) {
     setLineas((prev) =>
@@ -329,7 +312,6 @@ export function PanelPedidosAbonos({
       setHoraEntrega('');
       setNota('');
       setAbonoTexto('');
-      setBusquedaProd('');
       renovarClaveNuevo();
 
       showToast(`Pedido #${creado.numeroPedido} guardado`, 'success');
@@ -365,7 +347,7 @@ export function PanelPedidosAbonos({
       return;
     }
     setPedidoPagandoId(p.id);
-    setPagoValorTexto(p.saldoPendiente > 0 ? conMiles(String(p.saldoPendiente)) : '0');
+    setPagoValorTexto(p.saldoPendiente > 0 ? String(p.saldoPendiente) : '0');
     setPagoMetodoId(metodoInicialId);
     setConfirmandoCancelarId(null);
   }
@@ -520,58 +502,38 @@ export function PanelPedidosAbonos({
         <div className="flex-1 overflow-y-auto p-3 sm:p-4">
           {pestana === 'nuevo' ? (
             <form onSubmit={guardarNuevoPedido} className="flex flex-col gap-4">
-              {/* 1. Selección de productos */}
+              {/* 1. Productos del carrito */}
               <section className="flex flex-col gap-2.5 rounded-2xl border border-lz-border bg-lz-surface p-3.5 shadow-lz-soft">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="font-lz-display text-base font-bold text-lz-charcoal">
                     1. Productos del pedido
                   </h3>
-                  {carritoActual.length > 0 && lineas.length === 0 && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setLineas(
-                          carritoActual.map((c) => ({
-                            productoId: c.productoId,
-                            nombreProducto: c.nombre,
-                            precioUnitario: c.precio,
-                            cantidad: c.cantidad,
-                          }))
-                        );
-                        setUsoCarrito(true);
-                      }}
-                      className="rounded-xl bg-lz-sage-light px-3 py-1.5 text-xs font-bold text-lz-sage-dark"
-                    >
-                      Traer del carrito ({carritoActual.length})
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    onClick={onCerrar}
+                    className="rounded-xl border border-lz-border bg-lz-linen px-3 py-1.5 text-xs font-semibold text-lz-charcoal hover:bg-lz-sage-light"
+                  >
+                    Volver a caja
+                  </button>
                 </div>
 
-                <input
-                  type="search"
-                  value={busquedaProd}
-                  onChange={(e) => setBusquedaProd(e.target.value)}
-                  placeholder="Buscar producto para agregar al pedido…"
-                  className="min-h-[42px] w-full rounded-xl border-2 border-lz-border bg-lz-linen/50 px-3 text-sm text-lz-charcoal focus:border-lz-sage focus:bg-lz-surface focus:outline-none"
-                />
-
-                <div className="flex flex-wrap gap-1.5">
-                  {productosFiltrados.map((p) => (
+                {lineas.length === 0 ? (
+                  <div className="rounded-xl border border-dashed border-lz-border bg-lz-linen/60 p-4 text-center">
+                    <p className="text-sm font-semibold text-lz-charcoal">
+                      No hay productos seleccionados en el carrito.
+                    </p>
+                    <p className="mt-1 text-xs text-lz-charcoal-muted">
+                      Selecciona primero los productos en la pantalla de caja y luego toca Abono pedidos.
+                    </p>
                     <button
-                      key={p.id}
                       type="button"
-                      onClick={() => agregarProducto(p)}
-                      className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-lz-border bg-lz-linen px-3 py-1.5 text-xs font-semibold text-lz-charcoal transition hover:border-lz-sage hover:bg-lz-sage-light active:scale-95"
+                      onClick={onCerrar}
+                      className="mt-3 min-h-[42px] rounded-xl bg-lz-sage px-4 text-sm font-bold text-lz-surface"
                     >
-                      <span>+ {p.nombre}</span>
-                      <span className="font-lz-display text-lz-sage-dark tabular-nums">
-                        {formatCurrency(p.precio)}
-                      </span>
+                      Ir a seleccionar productos
                     </button>
-                  ))}
-                </div>
-
-                {lineas.length > 0 && (
+                  </div>
+                ) : (
                   <ul className="divide-y divide-lz-border rounded-xl border border-lz-border bg-lz-linen/60">
                     {lineas.map((l) => (
                       <li
@@ -631,7 +593,6 @@ export function PanelPedidosAbonos({
                     maxLength={80}
                     value={cliente}
                     onChange={(e) => setCliente(e.target.value)}
-                    placeholder="Ej. Doña Carmen"
                     className="min-h-[44px] rounded-xl border-2 border-lz-border bg-lz-surface px-3 text-sm text-lz-charcoal focus:border-lz-sage focus:outline-none"
                   />
                 </div>
@@ -643,10 +604,10 @@ export function PanelPedidosAbonos({
                   <input
                     id={idTelefono}
                     type="tel"
+                    inputMode="numeric"
                     maxLength={30}
                     value={telefono}
-                    onChange={(e) => setTelefono(e.target.value)}
-                    placeholder="Ej. 300 123 4567"
+                    onChange={(e) => setTelefono(soloDigitos(e.target.value))}
                     className="min-h-[44px] rounded-xl border-2 border-lz-border bg-lz-surface px-3 text-sm text-lz-charcoal focus:border-lz-sage focus:outline-none"
                   />
                 </div>
@@ -701,7 +662,6 @@ export function PanelPedidosAbonos({
                     maxLength={30}
                     value={horaEntrega}
                     onChange={(e) => setHoraEntrega(e.target.value)}
-                    placeholder="Ej. 3:00 pm o En la mañana"
                     className="min-h-[44px] rounded-xl border-2 border-lz-border bg-lz-surface px-3 text-sm text-lz-charcoal focus:border-lz-sage focus:outline-none"
                   />
                 </div>
@@ -716,7 +676,6 @@ export function PanelPedidosAbonos({
                     maxLength={200}
                     value={nota}
                     onChange={(e) => setNota(e.target.value)}
-                    placeholder="Ej. Escribir Feliz Cumpleaños, empacar en caja…"
                     className="min-h-[44px] rounded-xl border-2 border-lz-border bg-lz-surface px-3 text-sm text-lz-charcoal focus:border-lz-sage focus:outline-none"
                   />
                 </div>
@@ -735,11 +694,13 @@ export function PanelPedidosAbonos({
                     </label>
                     <input
                       id={idAbono}
-                      type="text"
+                      type="number"
                       inputMode="numeric"
+                      min={0}
+                      step={1}
                       value={abonoTexto}
-                      onChange={(e) => setAbonoTexto(conMiles(e.target.value))}
-                      placeholder="0"
+                      onKeyDown={bloquearNoNumerico}
+                      onChange={(e) => setAbonoTexto(soloDigitos(e.target.value))}
                       className="min-h-[48px] rounded-xl border-2 border-lz-sage bg-lz-surface px-3 font-lz-display text-xl font-bold tabular-nums text-lz-charcoal focus:outline-none"
                     />
                     <div className="flex flex-wrap gap-1.5">
@@ -755,7 +716,7 @@ export function PanelPedidosAbonos({
                           <button
                             type="button"
                             onClick={() =>
-                              setAbonoTexto(conMiles(String(Math.round(totalNuevo / 2))))
+                              setAbonoTexto(String(Math.round(totalNuevo / 2)))
                             }
                             className="rounded-lg border border-lz-border bg-lz-linen px-2.5 py-1 text-xs font-semibold"
                           >
@@ -763,7 +724,7 @@ export function PanelPedidosAbonos({
                           </button>
                           <button
                             type="button"
-                            onClick={() => setAbonoTexto(conMiles(String(totalNuevo)))}
+                            onClick={() => setAbonoTexto(String(totalNuevo))}
                             className="rounded-lg border border-lz-border bg-lz-linen px-2.5 py-1 text-xs font-semibold"
                           >
                             Total ({formatCurrency(totalNuevo)})
@@ -846,9 +807,9 @@ export function PanelPedidosAbonos({
               <div className="flex flex-wrap items-center gap-2">
                 <input
                   type="search"
+                  aria-label="Buscar pedido"
                   value={filtroBusqueda}
                   onChange={(e) => setFiltroBusqueda(e.target.value)}
-                  placeholder="Buscar por cliente, #pedido o producto…"
                   className="min-h-[42px] flex-1 rounded-xl border-2 border-lz-border bg-lz-surface px-3 text-sm text-lz-charcoal focus:border-lz-sage focus:outline-none"
                 />
                 <button
@@ -1061,10 +1022,14 @@ export function PanelPedidosAbonos({
                                     Valor que paga hoy (máx. {formatCurrency(p.saldoPendiente)})
                                   </label>
                                   <input
-                                    type="text"
+                                    type="number"
                                     inputMode="numeric"
+                                    min={0}
+                                    max={p.saldoPendiente}
+                                    step={1}
                                     value={pagoValorTexto}
-                                    onChange={(e) => setPagoValorTexto(conMiles(e.target.value))}
+                                    onKeyDown={bloquearNoNumerico}
+                                    onChange={(e) => setPagoValorTexto(soloDigitos(e.target.value))}
                                     className="min-h-[44px] rounded-xl border-2 border-lz-sage bg-lz-surface px-3 font-lz-display text-lg font-bold tabular-nums text-lz-charcoal"
                                   />
                                 </div>

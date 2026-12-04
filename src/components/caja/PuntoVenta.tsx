@@ -844,7 +844,6 @@ export function PuntoVenta() {
       {vista === 'pedidos' && (
         <PanelPedidosAbonos
           turnoId={turno.id}
-          productos={catalogo.productos}
           metodosPago={metodosPago}
           carritoActual={carrito}
           onVaciarCarritoSiSeUso={() => despachar({ tipo: 'vaciar' })}
