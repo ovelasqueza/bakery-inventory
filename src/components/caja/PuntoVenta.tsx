@@ -72,8 +72,10 @@ import {
   type ResultadoCarrito,
 } from '@/lib/caja/carrito';
 import type { MetodoPagoParam } from '@/lib/api/parametros';
+import { contarPedidosEntregaHoy } from '@/lib/api/pedidosAbonos';
 import { metodoPorDefecto, metodoVigente, type PedidoCobro } from '@/lib/caja/cobro';
 import { MEDIDAS } from '@/lib/caja/layout';
+import { diaLocal } from '@/lib/fechas/bogota';
 
 /** Lo que se muestra encima o en lugar de la cuadrícula con el turno abierto. */
 type Vista =
@@ -177,6 +179,22 @@ export function PuntoVenta() {
   const [listaAutoconsumos, setListaAutoconsumos] = useState(false);
   const [confirmacionCobro, setConfirmacionCobro] = useState<AccionConfirmarCobro | null>(null);
   const [productoPorMonto, setProductoPorMonto] = useState<ProductoCaja | null>(null);
+  const [alertasPedidosHoy, setAlertasPedidosHoy] = useState(0);
+
+  // Una única consulta liviana (HEAD count) al iniciar/abrir el turno, sin polling ni intervalos.
+  useEffect(() => {
+    if (!turno?.id) {
+      setAlertasPedidosHoy(0);
+      return;
+    }
+    let cancelado = false;
+    void contarPedidosEntregaHoy(diaLocal(new Date())).then((cantidad) => {
+      if (!cancelado) setAlertasPedidosHoy(cantidad);
+    });
+    return () => {
+      cancelado = true;
+    };
+  }, [turno?.id]);
 
   // ---------------------------------------------------------------------------
   // Pedido_Productos y Seleccion_Autoconsumo: dos Carritos separados (Req 8.5).
@@ -815,7 +833,14 @@ export function PuntoVenta() {
       {!enCobroVista && (
         <EncabezadoCaja
           layout={layout}
-          acciones={<BarraAccionesCaja layout={layout} activo={accionActiva(vista)} onAccion={alAccion} />}
+          acciones={
+            <BarraAccionesCaja
+              layout={layout}
+              activo={accionActiva(vista)}
+              onAccion={alAccion}
+              alertasPedidos={alertasPedidosHoy}
+            />
+          }
         />
       )}
 
@@ -850,6 +875,7 @@ export function PuntoVenta() {
           onAbrirCajonSiEfectivo={(esEfectivo) => {
             if (esEfectivo) void abrirSiCorresponde('cobro_efectivo');
           }}
+          onCambioAlertasHoy={setAlertasPedidosHoy}
           onTurnoCerrado={alTurnoCerrado}
           onCerrar={volverAVender}
         />

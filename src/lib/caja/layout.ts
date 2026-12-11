@@ -27,21 +27,21 @@ export const ENCABEZADO = {
   /** Área táctil mínima de cada botón. */
   toqueMin: 44,
   /** Separación entre botones vecinos (Req 1.3). */
-  gap: 8,
+  gap: 6,
   /** Separación entre las 2 filas y margen vertical del encabezado con 2 filas. */
   gapFilas: 6,
   margenVerticalDosFilas: 8,
   /** Padding horizontal del encabezado. */
-  margen: { movil: 8, escritorio: 16 },
+  margen: { movil: 8, escritorio: 12 },
   /** Ancho máximo de cada botón en pantallas grandes. */
   anchoBotonMax: 200,
   /** Ancho reservado a la izquierda del grupo y separación con él. */
-  izquierda: { acciones: 0, reloj: 96, completo: 360 },
+  izquierda: { acciones: 0, reloj: 84, completo: 340 },
   gapIzquierda: 8,
   /** Ancho mínimo de botón para el ícono al lado del nombre (también para mostrar el logo). */
   anchoEnLinea: 136,
   /** Ancho mínimo de botón para el ícono encima del nombre. */
-  anchoApilado: 84,
+  anchoApilado: 74,
 };
 
 /** Boton_Cajon_Flotante (esquina inferior izquierda). */

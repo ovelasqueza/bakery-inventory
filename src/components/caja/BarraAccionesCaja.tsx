@@ -20,6 +20,8 @@ interface BarraAccionesCajaProps {
   /** Acción cuya vista está abierta; se resalta con tono activo y `aria-pressed`. */
   activo: AccionCaja | null;
   onAccion: (a: AccionCaja) => void;
+  /** Cantidad de pedidos pendientes cuya fecha de entrega es hoy (o atrasada). */
+  alertasPedidos?: number;
 }
 
 function Icono({ children }: { children: ReactNode }) {
@@ -102,12 +104,13 @@ const ICONO_CERRAR = (
   </Icono>
 );
 
-type Tono = 'normal' | 'activo' | 'peligro';
+type Tono = 'normal' | 'activo' | 'peligro' | 'alerta';
 
 const TONOS: Record<Tono, string> = {
   normal: 'border-lz-border bg-lz-surface text-lz-charcoal hover:bg-lz-sage-light hover:text-lz-sage',
   activo: 'border-lz-sage bg-lz-sage text-lz-surface',
   peligro: 'border-lz-border bg-lz-surface text-lz-charcoal hover:border-lz-danger-border hover:bg-lz-danger-surface hover:text-lz-danger',
+  alerta: 'border-2 border-lz-amber bg-lz-amber-light text-lz-charcoal hover:bg-lz-amber-light/80',
 };
 
 const ACCIONES: ReadonlyArray<{ accion: AccionCaja; texto: string; etiqueta: ReactNode; icono: ReactNode }> = [
@@ -122,7 +125,7 @@ const ACCIONES: ReadonlyArray<{ accion: AccionCaja; texto: string; etiqueta: Rea
   { accion: 'cerrar', texto: 'Cerrar turno', etiqueta: 'Cerrar turno', icono: ICONO_CERRAR },
 ];
 
-export function BarraAccionesCaja({ layout, activo, onAccion }: BarraAccionesCajaProps) {
+export function BarraAccionesCaja({ layout, activo, onAccion, alertasPedidos = 0 }: BarraAccionesCajaProps) {
   const ancho = layout.anchoBotonAccion;
   const gap = ENCABEZADO.gap;
   const porFila = layout.filasAcciones === 2 ? Math.ceil(ENCABEZADO.botones / 2) : ENCABEZADO.botones;
@@ -135,7 +138,7 @@ export function BarraAccionesCaja({ layout, activo, onAccion }: BarraAccionesCaj
     : `flex-col px-1 ${compacto ? 'gap-0.5 [&>svg]:h-5 [&>svg]:w-5' : 'gap-1'}`;
   const letra = enLinea
     ? 'text-left text-sm'
-    : `text-center ${compacto ? 'text-[11px]' : 'text-xs'}`;
+    : `text-center ${compacto || ancho < 84 ? 'text-[11px]' : 'text-xs'}`;
 
   return (
     <nav
@@ -150,19 +153,46 @@ export function BarraAccionesCaja({ layout, activo, onAccion }: BarraAccionesCaj
     >
       {ACCIONES.map(({ accion, texto, etiqueta, icono }) => {
         const esActivo = activo === accion;
-        const tono: Tono = esActivo ? 'activo' : accion === 'cerrar' ? 'peligro' : 'normal';
+        const conAlertaPedido = accion === 'pedidos' && alertasPedidos > 0;
+        const tono: Tono = esActivo
+          ? 'activo'
+          : accion === 'cerrar'
+            ? 'peligro'
+            : conAlertaPedido
+              ? 'alerta'
+              : 'normal';
         return (
           <button
             key={accion}
             type="button"
             onClick={() => onAccion(accion)}
-            title={texto}
+            title={
+              conAlertaPedido
+                ? `${texto} (${alertasPedidos} para entregar hoy)`
+                : texto
+            }
             aria-pressed={esActivo ? true : undefined}
-            className={`inline-flex min-w-[44px] items-center justify-center overflow-hidden rounded-2xl border font-semibold transition-colors ${forma} ${TONOS[tono]}`}
+            className={`relative inline-flex min-w-[44px] items-center justify-center rounded-2xl border font-semibold transition-colors ${forma} ${TONOS[tono]}`}
             style={{ width: ancho, height: layout.altoBotonAccion, minHeight: ENCABEZADO.toqueMin }}
           >
+            {conAlertaPedido && (
+              <span
+                aria-label={`${alertasPedidos} ${alertasPedidos === 1 ? 'pedido para entregar hoy' : 'pedidos para entregar hoy'}`}
+                className="pointer-events-none absolute -right-1.5 -top-2 z-10 inline-flex h-6 min-w-[26px] items-center justify-center gap-0.5 rounded-full border-2 border-lz-surface bg-lz-danger px-1.5 text-[11px] font-extrabold leading-none text-lz-surface shadow-lz-soft"
+              >
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  className="h-3.5 w-3.5 shrink-0 animate-campana"
+                  fill="currentColor"
+                >
+                  <path d="M12 2a2 2 0 0 0-2 2v.34A7.002 7.002 0 0 0 5 11v4l-2 2v1h18v-1l-2-2v-4a7.002 7.002 0 0 0-5-6.66V4a2 2 0 0 0-2-2zm-2.5 18a2.5 2.5 0 0 0 5 0h-5z" />
+                </svg>
+                <span className="tabular-nums">{alertasPedidos}</span>
+              </span>
+            )}
             {icono}
-            <span className={`line-clamp-2 min-w-0 leading-tight ${letra}`}>{etiqueta}</span>
+            <span className={`line-clamp-2 min-w-0 overflow-hidden leading-tight ${letra}`}>{etiqueta}</span>
           </button>
         );
       })}

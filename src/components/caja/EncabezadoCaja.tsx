@@ -9,18 +9,19 @@ import { hora12 } from '@/lib/fechas/bogota';
 import { ENCABEZADO, MEDIDAS, type LayoutCaja } from '@/lib/caja/layout';
 
 const INTERVALO_RELOJ_MS = 1000;
-const FORMATO_DIA = new Intl.DateTimeFormat('es-CO', {
+const FORMATO_SOLO_DIA = new Intl.DateTimeFormat('es-CO', {
   timeZone: 'America/Bogota',
   weekday: 'long',
-  day: 'numeric',
-  month: 'long',
 });
 
+function capitalizar(texto: string): string {
+  return texto.replace(/^./, (c) => c.toLocaleUpperCase('es-CO'));
+}
+
 /**
- * Reloj en hora de Bogotá; se pinta solo en el cliente para evitar diferencias de hidratación.
- * Con `soloHora` no muestra el día.
+ * Reloj y día de la semana en hora de Bogotá (texto limpio sin recuadro).
  */
-function Reloj({ soloHora = false }: { soloHora?: boolean }) {
+function Reloj({ compacto = false }: { compacto?: boolean }) {
   const [ahora, setAhora] = useState<Date | null>(null);
 
   useEffect(() => {
@@ -29,26 +30,34 @@ function Reloj({ soloHora = false }: { soloHora?: boolean }) {
     return () => window.clearInterval(id);
   }, []);
 
-  // Formato de 12 horas: 3:48 pm
   let hora = '--:--';
   let sufijo = '';
   if (ahora) {
     [hora, sufijo] = hora12(ahora).split(' ');
   }
 
-  // Día en Bogotá: "Miércoles, 12 de marzo"
-  const dia = ahora ? FORMATO_DIA.format(ahora).replace(/^./, (c) => c.toLocaleUpperCase('es-CO')) : '';
+  const dia = ahora ? capitalizar(FORMATO_SOLO_DIA.format(ahora)) : '';
 
   return (
-    <span className="flex flex-col justify-center gap-0.5 text-lz-charcoal" aria-label={soloHora ? `Hora actual ${hora} ${sufijo}` : `Hora actual ${hora} ${sufijo}. ${dia}`}>
+    <span
+      className="flex flex-col justify-center gap-0.5 text-lz-charcoal"
+      aria-label={dia ? `Hora actual ${hora} ${sufijo}. ${dia}` : `Hora actual ${hora} ${sufijo}`}
+    >
       <span className="flex items-baseline gap-1">
-        <span className="font-lz-display text-2xl font-bold leading-none tracking-tight tabular-nums">{hora}</span>
-        <span className="font-lz-display text-sm font-bold leading-none text-lz-charcoal-muted">{sufijo}</span>
+        <span
+          className={`font-lz-display font-bold leading-none tracking-tight tabular-nums ${
+            compacto ? 'text-xl' : 'text-2xl'
+          }`}
+        >
+          {hora}
+        </span>
+        <span className="font-lz-display text-xs font-bold leading-none text-lz-charcoal-muted">
+          {sufijo}
+        </span>
       </span>
-      {/* En pantallas angostas solo cabe la hora; el día aparece desde sm. */}
-      {!soloHora && (
-        <span className="hidden whitespace-nowrap text-xs font-semibold leading-none text-lz-charcoal-muted sm:block">{dia}</span>
-      )}
+      <span className="whitespace-nowrap text-xs font-semibold leading-none text-lz-charcoal-muted">
+        {dia}
+      </span>
     </span>
   );
 }
@@ -87,7 +96,7 @@ export function EncabezadoCaja({ layout, acciones }: EncabezadoCajaProps = {}) {
       )}
       {parte === 'reloj' && (
         <div className="flex min-w-0 flex-1 items-center overflow-hidden">
-          <Reloj soloHora />
+          <Reloj compacto />
         </div>
       )}
 

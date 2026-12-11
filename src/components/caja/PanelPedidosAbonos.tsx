@@ -40,6 +40,7 @@ interface PanelPedidosAbonosProps {
   carritoActual: Carrito;
   onVaciarCarritoSiSeUso?: () => void;
   onAbrirCajonSiEfectivo?: (esEfectivo: boolean) => void;
+  onCambioAlertasHoy?: (cantidad: number) => void;
   onTurnoCerrado: () => void;
   onCerrar: () => void;
 }
@@ -88,6 +89,7 @@ export function PanelPedidosAbonos({
   carritoActual,
   onVaciarCarritoSiSeUso,
   onAbrirCajonSiEfectivo,
+  onCambioAlertasHoy,
   onTurnoCerrado,
   onCerrar,
 }: PanelPedidosAbonosProps) {
@@ -194,6 +196,13 @@ export function PanelPedidosAbonos({
       void cargarHistorial();
     }
   }, [pestana, pendientesCargados, historialCargado, cargarPendientes, cargarHistorial]);
+
+  // Sincroniza en memoria el contador de pedidos para entregar hoy/atrasados (0 peticiones extra a BD)
+  useEffect(() => {
+    if (!pendientesCargados || !onCambioAlertasHoy) return;
+    const paraHoy = pendientes.filter((p) => p.estado === 'pendiente' && p.fechaEntrega <= hoy).length;
+    onCambioAlertasHoy(paraHoy);
+  }, [pendientes, pendientesCargados, hoy, onCambioAlertasHoy]);
 
   const totalNuevo = useMemo(
     () => lineas.reduce((s, l) => s + l.cantidad * l.precioUnitario, 0),

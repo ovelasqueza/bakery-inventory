@@ -185,6 +185,26 @@ export function esFaltaMigracionPedidos(e: unknown): boolean {
 }
 
 /**
+ * Cuenta únicamente cuántos pedidos pendientes tienen fecha_entrega <= hoy (para entregar hoy o atrasados).
+ * Usa `head: true` (0 bytes de cuerpo, una sola consulta liviana al abrir turno, sin polling).
+ */
+export async function contarPedidosEntregaHoy(hoy: string): Promise<number> {
+  if (sinConexion()) return 0;
+  try {
+    const { count, error } = await supabase
+      .from('pedidos_abonos')
+      .select('id', { count: 'exact', head: true })
+      .eq('estado', 'pendiente')
+      .lte('fecha_entrega', hoy)
+      .abortSignal(AbortSignal.timeout(TIEMPO_LIMITE_MS));
+    if (error) return 0;
+    return count ?? 0;
+  } catch {
+    return 0;
+  }
+}
+
+/**
  * Una sola consulta a Supabase para listar pedidos según filtro ('pendiente' o historial reciente).
  * No hace polling ni consultas en bucle.
  */
