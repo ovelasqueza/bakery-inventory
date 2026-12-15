@@ -36,12 +36,12 @@ export const ENCABEZADO = {
   /** Ancho máximo de cada botón en pantallas grandes. */
   anchoBotonMax: 200,
   /** Ancho reservado a la izquierda del grupo y separación con él. */
-  izquierda: { acciones: 0, reloj: 84, completo: 340 },
+  izquierda: { acciones: 0, reloj: 108, completo: 360 },
   gapIzquierda: 8,
   /** Ancho mínimo de botón para el ícono al lado del nombre (también para mostrar el logo). */
   anchoEnLinea: 136,
   /** Ancho mínimo de botón para el ícono encima del nombre. */
-  anchoApilado: 74,
+  anchoApilado: 72,
 };
 
 /** Boton_Cajon_Flotante (esquina inferior izquierda). */

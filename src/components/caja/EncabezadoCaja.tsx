@@ -62,6 +62,44 @@ function Reloj({ compacto = false }: { compacto?: boolean }) {
   );
 }
 
+/**
+ * Botón sutil para refrescar la aplicación en monitores táctiles sin teclado (equivale a F5).
+ */
+function BotonRefrescar() {
+  const [refrescando, setRefrescando] = useState(false);
+
+  function refrescar() {
+    if (refrescando) return;
+    setRefrescando(true);
+    window.location.reload();
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={refrescar}
+      disabled={refrescando}
+      title="Actualizar aplicación"
+      aria-label="Actualizar aplicación"
+      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-lz-charcoal-muted/75 transition hover:bg-lz-oat hover:text-lz-sage active:scale-90 disabled:opacity-50"
+    >
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 24 24"
+        className={`h-4 w-4 ${refrescando ? 'animate-spin text-lz-sage' : ''}`}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={2.2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+        <path d="M21 3v6h-6" />
+      </svg>
+    </button>
+  );
+}
+
 interface EncabezadoCajaProps {
   /** Ausente mientras carga o con error: se muestra solo logo + reloj. */
   layout?: LayoutCaja;
@@ -89,14 +127,21 @@ export function EncabezadoCaja({ layout, acciones }: EncabezadoCajaProps = {}) {
         // El logo cede espacio para que el Grupo_Acciones siempre quepa.
         <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden sm:gap-3">
           <LogoLizpan alto={80} className="min-w-0 max-w-full shrink object-contain object-left" />
-          <div className="shrink-0 border-l border-lz-border pl-2 sm:pl-3">
+          <div className="flex shrink-0 items-center gap-1.5 border-l border-lz-border pl-2 sm:pl-3">
             <Reloj />
+            <BotonRefrescar />
           </div>
         </div>
       )}
       {parte === 'reloj' && (
-        <div className="flex min-w-0 flex-1 items-center overflow-hidden">
+        <div className="flex min-w-0 flex-1 items-center gap-1 overflow-hidden">
           <Reloj compacto />
+          <BotonRefrescar />
+        </div>
+      )}
+      {parte === 'acciones' && (
+        <div className="mr-1 flex shrink-0 items-center">
+          <BotonRefrescar />
         </div>
       )}
 

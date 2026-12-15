@@ -53,18 +53,19 @@ function filaDinero(izquierda: string, valor: number, estilo: Estilo = 'normal')
 }
 
 /**
- * Dibuja un recuadro ASCII de 48 columnas para resaltar un total importante:
+ * Dibuja un recuadro ASCII de 48 columnas con el número del total en tamaño GRANDE
+ * (doble ancho y doble alto + negrita) para máxima legibilidad:
  * +----------------------------------------------+
- * | ETIQUETA                           $ 000.000 |
+ *               TOTAL VENTAS DEL DIA
+ *                  $ 805.000   (tamaño grande 2x2)
  * +----------------------------------------------+
  */
 function cuadroTotal(etiqueta: string, valor: number): LineaRecibo[] {
   const borde = `+${'-'.repeat(COLUMNAS - 2)}+`;
-  const interiorAncho = COLUMNAS - 4; // "| " + contenido + " |"
-  const contenido = fila(etiqueta, dineroRecibo(valor), interiorAncho);
   return [
     linea(borde, 'negrita'),
-    linea(`| ${contenido} |`, 'negrita'),
+    linea(etiqueta, 'negrita', 'centro'),
+    linea(dineroRecibo(valor), 'grande', 'centro'),
     linea(borde, 'negrita'),
   ];
 }

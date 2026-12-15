@@ -67,8 +67,14 @@ describe('lineasReciboMariela', () => {
     expect(t.some((x) => x.includes('Fecha del día:'))).toBe(false);
     expect(t.some((x) => x.startsWith('Ventas en Efectivo') && x.endsWith('$ 620.000'))).toBe(true);
     expect(t.some((x) => x.startsWith('Ventas en QR') && x.endsWith('$ 185.000'))).toBe(true);
-    expect(t.some((x) => x.includes('TOTAL VENTAS DEL DIA') && x.includes('$ 805.000'))).toBe(true);
-    expect(t.some((x) => x.includes('TOTAL GASTOS DEL DIA') && x.includes('$ 125.000'))).toBe(true);
+    expect(t).toContain('TOTAL VENTAS DEL DIA');
+    expect(t).toContain('TOTAL GASTOS DEL DIA');
+
+    // Los números de los totales van en tamaño 'grande' (doble ancho y doble alto + negrita)
+    const totalVentasLinea = lineas.find((l) => l.texto === '$ 805.000');
+    const totalGastosLinea = lineas.find((l) => l.texto === '$ 125.000');
+    expect(totalVentasLinea?.estilo).toBe('grande');
+    expect(totalGastosLinea?.estilo).toBe('grande');
 
     // Verificar que Ventas en Efectivo y Ventas en QR vayan en negrita
     const lineaQr = lineas.find((l) => l.texto.startsWith('Ventas en QR'));

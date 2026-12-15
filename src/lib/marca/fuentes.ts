@@ -12,7 +12,6 @@ import { Plus_Jakarta_Sans, Space_Grotesk } from 'next/font/google';
 
 export const fuenteLzSans = Plus_Jakarta_Sans({
   subsets: ['latin'],
-  weight: ['400', '500', '600', '700', '800'],
   variable: '--font-lz-sans',
   display: 'swap',
   fallback: ['system-ui', 'Segoe UI', 'Roboto', 'Arial', 'sans-serif'],
@@ -20,7 +19,6 @@ export const fuenteLzSans = Plus_Jakarta_Sans({
 
 export const fuenteLzDisplay = Space_Grotesk({
   subsets: ['latin'],
-  weight: ['600', '700'],
   variable: '--font-lz-display',
   display: 'swap',
   fallback: ['system-ui', 'Segoe UI', 'Roboto', 'Arial', 'sans-serif'],
